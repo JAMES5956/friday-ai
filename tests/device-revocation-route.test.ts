@@ -45,6 +45,7 @@ describe("NEXUS device revocation API", () => {
       body: JSON.stringify({ deviceId: "device-id-12345678", action: "revoke" })
     }));
 
+    if (!response) throw new Error("Device route returned no response.");
     expect(response.status).toBe(200);
     expect(mocks.getOwnerSession).toHaveBeenCalledWith({ requireMfa: true });
     expect(from).toHaveBeenCalledWith("owner_devices");
@@ -63,6 +64,7 @@ describe("NEXUS device revocation API", () => {
       body: JSON.stringify({ deviceId: "device-id-12345678", action: "revoke" })
     }));
 
+    if (!response) throw new Error("Device route returned no response.");
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "DEVICE_NOT_FOUND" }
@@ -77,6 +79,7 @@ describe("NEXUS device revocation API", () => {
       body: JSON.stringify({ deviceId: "device-id-12345678", action: "revoke" })
     }));
 
+    if (!response) throw new Error("Device route returned no response.");
     expect(response.status).toBe(403);
     expect(from).not.toHaveBeenCalled();
   });
