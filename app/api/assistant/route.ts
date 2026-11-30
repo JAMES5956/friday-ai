@@ -161,6 +161,9 @@ export async function POST(request: Request) {
     return fail("INVALID_PROJECT_SELECTION", "Select up to three valid, unique projects.", 400);
   }
 
+  const ambientContext = normalizeAmbientContext(payload.ambientContext);
+  if (ambientContext === null) return fail("INVALID_AMBIENT_CONTEXT", "Ambient context must contain up to eight short, non-empty transcript entries.", 400);
+
   let owner;
   try {
     owner = await getOwnerSession({ requireMfa: true });
