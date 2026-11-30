@@ -63,9 +63,11 @@ The assistant chat route does not have external action tools attached. The curre
 9. FRIDAY can review completed specialist output and synthesise it into the owner conversation. Model output remains untrusted data and cannot override system policy.
 10. NEXUS remains outside the ordinary specialist reporting and memory-sharing hierarchy and reports security matters directly to the owner.
 
-## Voice boundary
+## Voice and ambient-intelligence boundary
 
 Browser speech recognition and synthesis are optional client capabilities. Speech recognition availability and processing depend on the browser and its speech service. The foreground wake phrase is only available while the workspace is open; it does not provide a native background wake word. Voice input is not automatically submitted when wake phrase detection occurs; the user can review the captured draft.
+
+The assistant API now accepts an optional, bounded `ambientContext` transcript window (up to eight short entries / 2,400 characters). The server validates its size and passes it to FRIDAY only as untrusted contextual evidence. FRIDAY is instructed to use that context when the owner invokes it, infer likely needs, and offer a useful answer without treating overheard speech as owner authorisation. Ambient text is not persisted by this feature. No client currently captures or submits ambient transcripts; no always-on microphone, local wake-word engine, Android foreground microphone service, or Windows listener has been implemented. Those require native platform clients, explicit opt-in, visible recording indicators, OS permissions and platform-specific tests. Browser speech services must not be described as local-only processing.
 
 ## Deployment gate
 
