@@ -1,0 +1,163 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  createAndStoreDeviceKey,
+  defaultDeviceName,
+  detectDevicePlatform,
+  getStoredDeviceKey,
+  signDeviceChallenge
+} from "@/lib/security/browser-device-key";
+
+type DeviceKey = NonNullable<Awaited<ReturnType<typeof getStoredDeviceKey>>>;
+type DeviceRecord = { device_id: string; status: string; device_name: string };
+
+export default function DeviceEnrollmentClient() {
+  const [deviceKey, setDeviceKey] = useState<DeviceKey | null>(null);
+  const [deviceName, setDeviceName] = useState("FRIDAY device");
+  const [registered, setRegistered] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    async function initialise() {
+      try {
+        const [stored, response] = await Promise.all([
+          getStoredDeviceKey(),
+          fetch("/api/devices", { cache: "no-store" })
+        ]);
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error?.message ?? "Could not load trusted devices.");
+        if (!mounted) return;
+        setDeviceKey(stored);
+        if (stored) {
+          const match = (payload.devices as DeviceRecord[]).find(device => device.device_id === stored.deviceId);
+          if (match?.status === "active") {
+            setRegistered(true);
+            setDeviceName(match.device_name);
+          }
+        } else {
+          setDeviceName(defaultDeviceName());
+        }
+      } catch (cause) {
+        if (mounted) setError(cause instanceof Error ? cause.message : "Could not initialise device security.");
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    void initialise();
+    return () => { mounted = false; };
+  }, []);
+
+  async function registerDevice() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const key = deviceKey ?? await createAndStoreDeviceKey();
+      setDeviceKey(key);
+      const response = await fetch("/api/devices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deviceId: key.deviceId,
+          deviceName: deviceName.trim(),
+          platform: detectDevicePlatform(),
+          publicKey: key.publicKey
+        })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error?.message ?? "Could not register this device.");
+      setRegistered(true);
+      setNotice("This browser is now registered. Its private signing key remains in this browser's local secure key store.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Device registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function provePossession() {
+    if (!deviceKey || !registered) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const challengeResponse = await fetch("/api/devices/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: deviceKey.deviceId })
+      });
+      const challenge = await challengeResponse.json();
+      if (!challengeResponse.ok) throw new Error(challenge.error?.message ?? "Could not obtain a device challenge.");
+
+      const signature = await signDeviceChallenge(deviceKey.privateKey, challenge.message);
+      const verifyResponse = await fetch("/api/devices/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId: challenge.challengeId, signature })
+      });
+      const verification = await verifyResponse.json();
+      if (!verifyResponse.ok) throw new Error(verification.error?.message ?? "Device identity verification failed.");
+      setNotice("Device identity verified. FRIDAY confirmed this browser holds the registered private key.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Device proof failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-card">
+        <Link href="/workspace" className="auth-brand">FRIDAY<span className="brand-muted">.AI</span></Link>
+        <p className="auth-eyebrow">NEXUS SECURITY · TRUSTED DEVICES</p>
+        <h1>Register this device.</h1>
+        <p className="auth-copy">
+          Give this browser a cryptographic identity so FRIDAY can verify that a request comes from a device holding its private key.
+        </p>
+
+        {loading ? <p className="auth-notice">Checking local device identity…</p> : null}
+
+        {!loading ? (
+          <>
+            <div className="auth-notice">
+              The private signing key is stored locally in this browser using IndexedDB as a non-extractable CryptoKey. FRIDAY receives only the public key. Clearing browser storage or changing browsers may require registering again.
+            </div>
+            <div className="auth-form">
+              <label htmlFor="device-name">Device name</label>
+              <input
+                id="device-name"
+                value={deviceName}
+                maxLength={80}
+                onChange={event => setDeviceName(event.target.value)}
+                disabled={registered || busy}
+              />
+            </div>
+            {!registered ? (
+              <button type="button" onClick={() => void registerDevice()} disabled={busy || !deviceName.trim()}>
+                {busy ? "Securing device…" : deviceKey ? "Register this browser" : "Create secure device identity"}
+              </button>
+            ) : (
+              <>
+                <p className="auth-notice">Registered device ID: <code>{deviceKey?.deviceId}</code></p>
+                <button type="button" onClick={() => void provePossession()} disabled={busy}>
+                  {busy ? "Verifying…" : "Verify this device"}
+                </button>
+              </>
+            )}
+          </>
+        ) : null}
+
+        {error ? <p className="auth-error" role="alert">{error}</p> : null}
+        {notice ? <p className="auth-notice" role="status">{notice}</p> : null}
+        <div className="mfa-actions"><Link href="/workspace">Return to workspace</Link></div>
+        <p className="auth-footnote">This is browser-based device identity, not yet Android hardware-backed keystore enrollment. Use a private, trusted browser and keep your FRIDAY account protected with MFA.</p>
+      </section>
+    </main>
+  );
+}
