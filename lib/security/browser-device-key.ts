@@ -62,14 +62,14 @@ export async function getStoredDeviceKey(): Promise<StoredDeviceKey | null> {
   return (await withStore<StoredDeviceKey | undefined>("readonly", store => store.get(DEVICE_KEY_ID))) ?? null;
 }
 
-export async function createAndStoreDeviceKey(): Promise<StoredDeviceKey> {
+export async function createAndStoreDeviceKey(forceNew = false): Promise<StoredDeviceKey> {
   if (!window.isSecureContext || !window.crypto?.subtle || !("indexedDB" in window)) {
     throw new Error("Device registration requires HTTPS and browser secure storage.");
   }
   if (typeof CryptoKey === "undefined") throw new Error("This browser cannot store cryptographic device keys.");
 
   const existing = await getStoredDeviceKey();
-  if (existing) return existing;
+  if (existing && !forceNew) return existing;
 
   let generated: CryptoKeyPair;
   try {
