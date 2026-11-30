@@ -158,7 +158,7 @@ export default function SecurityClient({ initialMode }: { initialMode: "setup" |
           {mode === "verify" && !enrollment ? (
             <button type="button" className="secondary-button" onClick={() => setMode("setup")}>Authenticator setup</button>
           ) : null}
-          <Link href="/workspace">Return to workspace</Link>
+          {verifiedFactor ? <Link href="/security/devices">Manage trusted devices</Link> : null}\n          <Link href="/workspace">Return to workspace</Link>
         </div>
         <p className="auth-footnote">Never share your authenticator code or setup key. Keep a separate backup authenticator if possible.</p>
       </section>
