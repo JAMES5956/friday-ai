@@ -35,12 +35,12 @@ export default function DeviceEnrollmentClient() {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error?.message ?? "Could not load trusted devices.");
         if (!mounted) return;
+        setDevices((payload.devices ?? []) as DeviceRecord[]);
         setDeviceKey(stored);
         if (stored) {
           const match = (payload.devices as DeviceRecord[]).find(device => device.device_id === stored.deviceId);
           if (match?.status === "active") {
             setRegistered(true);
-      setRevoked(false);
             setDeviceName(match.device_name);
           } else if (match?.status === "revoked") {
             setRevoked(true);
@@ -79,6 +79,8 @@ export default function DeviceEnrollmentClient() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error?.message ?? "Could not register this device.");
       setRegistered(true);
+      setRevoked(false);
+      setDevices(current => [...current.filter(device => device.device_id !== key.deviceId), payload.device as DeviceRecord]);
       setNotice("This browser is now registered. Its private signing key remains in this browser's local secure key store.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Device registration failed.");
