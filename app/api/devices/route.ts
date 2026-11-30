@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnerSession } from "@/lib/auth/owner";
+import { isValidEd25519PublicKey } from "@/lib/security/device-proof";
 
 export const runtime = "nodejs";
 
@@ -30,7 +31,7 @@ async function ownerClient(requireMfa = false) {
   if (!owner.user) {
     const status = owner.reason === "MFA_REQUIRED" ? 403 : owner.reason === "MFA_CHECK_FAILED" ? 503 : 401;
     const message = owner.reason === "MFA_REQUIRED"
-      ? "Verify your authenticator before changing registered devices."
+      ? "Verify your authenticator before viewing or changing registered devices."
       : owner.reason === "MFA_CHECK_FAILED"
         ? "NEXUS could not verify the current authentication assurance level."
         : "Sign in with the authorised owner account.";
@@ -41,7 +42,7 @@ async function ownerClient(requireMfa = false) {
 
 export async function GET() {
   try {
-    const context = await ownerClient();
+    const context = await ownerClient(true);
     if ("error" in context) return context.error;
     const { data, error } = await context.supabase.from("owner_devices")
       .select("id, device_id, device_name, platform, status, created_at, last_seen_at, revoked_at")
@@ -64,8 +65,8 @@ export async function POST(request: Request) {
     if (typeof payload.deviceId !== "string" || !DEVICE_ID.test(payload.deviceId) ||
         typeof payload.deviceName !== "string" || payload.deviceName.trim().length < 1 || payload.deviceName.trim().length > 80 ||
         typeof payload.platform !== "string" || !PLATFORMS.has(payload.platform) ||
-        typeof payload.publicKey !== "string" || payload.publicKey.length < 32 || payload.publicKey.length > 8192) {
-      return fail("INVALID_DEVICE", "Provide a valid device ID, name, supported platform and public key.", 400);
+        typeof payload.publicKey !== "string" || payload.publicKey.length < 32 || payload.publicKey.length > 8192 || !isValidEd25519PublicKey(payload.publicKey)) {
+      return fail("INVALID_DEVICE", "Provide a valid device ID, name, supported platform and Ed25519 public key.", 400);
     }
 
     const { data, error } = await context.supabase.from("owner_devices").insert({
