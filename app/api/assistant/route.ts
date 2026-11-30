@@ -9,6 +9,7 @@ import { createMemoryIntegrityDigest, decryptPrivateData, encryptPrivateData, ve
 import { recommendSpecialist } from "@/lib/agents/router";
 import { isMemoryAvailableToModel } from "@/lib/memory/policy";
 import { validateProjectPayload } from "@/lib/projects/policy";
+import { normalizeAmbientContext } from "@/lib/voice/ambient-context";
 
 const MAX_BODY_BYTES = 16_384;
 const MAX_MESSAGE_LENGTH = 4_000;
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
     return fail("REQUEST_TOO_LARGE", "Request is too large.", 413);
   }
 
-  let payload: { message?: unknown; conversationId?: unknown; includeMemory?: unknown; knowledgeRecordIds?: unknown; projectRecordIds?: unknown };
+  let payload: { message?: unknown; conversationId?: unknown; includeMemory?: unknown; knowledgeRecordIds?: unknown; projectRecordIds?: unknown; ambientContext?: unknown };
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -356,7 +357,7 @@ export async function POST(request: Request) {
         })()
       })),
       userMessage
-    ], savedMemories, selectedKnowledge, selectedProjects);
+    ], savedMemories, selectedKnowledge, selectedProjects, ambientContext);
   } catch {
     return fail("PRIVATE_DATA_UNREADABLE", "Conversation history could not be decrypted. Check the encryption key.", 503);
   }
