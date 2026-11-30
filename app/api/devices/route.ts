@@ -31,7 +31,7 @@ async function ownerClient(requireMfa = false) {
   if (!owner.user) {
     const status = owner.reason === "MFA_REQUIRED" ? 403 : owner.reason === "MFA_CHECK_FAILED" ? 503 : 401;
     const message = owner.reason === "MFA_REQUIRED"
-      ? "Verify your authenticator before changing registered devices."
+      ? "Verify your authenticator before viewing or changing registered devices."
       : owner.reason === "MFA_CHECK_FAILED"
         ? "NEXUS could not verify the current authentication assurance level."
         : "Sign in with the authorised owner account.";
@@ -42,7 +42,7 @@ async function ownerClient(requireMfa = false) {
 
 export async function GET() {
   try {
-    const context = await ownerClient();
+    const context = await ownerClient(true);
     if ("error" in context) return context.error;
     const { data, error } = await context.supabase.from("owner_devices")
       .select("id, device_id, device_name, platform, status, created_at, last_seen_at, revoked_at")
