@@ -16,7 +16,8 @@ type DeviceRecord = { device_id: string; status: string; device_name: string };
 export default function DeviceEnrollmentClient() {
   const [deviceKey, setDeviceKey] = useState<DeviceKey | null>(null);
   const [deviceName, setDeviceName] = useState("FRIDAY device");
-  const [registered, setRegistered] = useState(false);\n  const [revoked, setRevoked] = useState(false);
+  const [registered, setRegistered] = useState(false);
+  const [revoked, setRevoked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -38,7 +39,11 @@ export default function DeviceEnrollmentClient() {
           const match = (payload.devices as DeviceRecord[]).find(device => device.device_id === stored.deviceId);
           if (match?.status === "active") {
             setRegistered(true);
+      setRevoked(false);
             setDeviceName(match.device_name);
+          } else if (match?.status === "revoked") {
+            setRevoked(true);
+            setDeviceName(defaultDeviceName());
           }
         } else {
           setDeviceName(defaultDeviceName());
@@ -153,7 +158,8 @@ export default function DeviceEnrollmentClient() {
           </>
         ) : null}
 
-        {revoked && !registered ? <p className="auth-notice">The previous identity was revoked. FRIDAY will preserve that audit record and register a fresh key as a new device.</p> : null}\n        {error ? <p className="auth-error" role="alert">{error}</p> : null}
+        {revoked && !registered ? <p className="auth-notice">The previous identity was revoked. FRIDAY will preserve that audit record and register a fresh key as a new device.</p> : null}
+        {error ? <p className="auth-error" role="alert">{error}</p> : null}
         {notice ? <p className="auth-notice" role="status">{notice}</p> : null}
         <div className="mfa-actions"><Link href="/workspace">Return to workspace</Link></div>
         <p className="auth-footnote">This is browser-based device identity, not yet Android hardware-backed keystore enrollment. Use a private, trusted browser and keep your FRIDAY account protected with MFA.</p>
