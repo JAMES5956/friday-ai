@@ -16,7 +16,7 @@ export function normalizeAmbientContext(value: unknown): string[] | null {
 
   for (const item of value) {
     if (typeof item !== "string") return null;
-    const normalized = item.replace(/\\s+/g, " ").trim();
+    const normalized = item.replace(/\s+/g, " ").trim();
     if (!normalized || normalized.length > MAX_AMBIENT_UTTERANCE_LENGTH) return null;
     totalLength += normalized.length;
     if (totalLength > MAX_AMBIENT_CONTEXT_LENGTH) return null;
