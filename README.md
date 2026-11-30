@@ -22,10 +22,10 @@ The repository now contains:
 - Encrypted Project Continuity workspace for owner-managed project objectives, status, priority, specialist ownership, dated milestones and tasks, progress updates and blockers. Project records are owner-scoped and are not included in model context automatically; the owner may explicitly select up to three active projects for one message, after which the selection clears.
 - NEXUS Backup & Recovery: owner-scoped portable backups of encrypted data and required metadata, HMAC-signed manifests, ciphertext and record-integrity verification, and non-destructive recovery dry runs. No automatic restore or overwrite is enabled.
 - FRIDAY can review completed specialist outputs, challenge assumptions and save its synthesis into the owner conversation history.
-- Owner device inventory API with MFA-gated registration and one-way revocation. Device registration now validates Ed25519 public keys, and owner-bound, short-lived, single-use challenge/verification endpoints implement cryptographic proof-of-possession. A native device key-generation and signing client is still pending.
+- Owner device inventory API with MFA-gated registration and one-way revocation. Device registration now validates Ed25519 public keys, and owner-bound, short-lived, single-use challenge/verification endpoints implement cryptographic proof-of-possession. A browser-based enrollment client now generates Ed25519 keys, stores the non-extractable private CryptoKey in IndexedDB, registers the public key and signs one-time challenges. Android hardware-backed Keystore and native iOS keychain clients remain pending.
 - Automated dependency audit, lint, unit tests, TypeScript and production-build checks.
 
-The connected Vercel project automatically creates production-target deployments on pushes to main; the project has SSO deployment protection. No manual production promotion was performed. Live Supabase migration 20261127075441 was applied with no row deletions or data rewrites. The device proof-of-possession migration 20261128124000 is staged in code and has not been applied to the live project. Authentication, device key enrollment, database-backed memory and model responses still require private infrastructure configuration and end-to-end verification.
+The connected Vercel project automatically creates production-target deployments on pushes to main; the project has SSO deployment protection. No manual production promotion was performed. Live Supabase migration 20261127075441 was applied with no row deletions or data rewrites. The device proof-of-possession migration 20261128124000 is staged in code and has not been applied to the live project. The browser device-enrollment UI and cryptographic client are implemented but await the staged migration before live end-to-end testing. Android hardware-backed key storage, live MFA recovery, database-backed memory and model responses still require private infrastructure configuration and verification.
 
 ## Design documentation
 
@@ -94,7 +94,7 @@ GitHub Actions runs the same checks for commits to `main` and `foundation/**` br
 - A model provider must be configured before FRIDAY can generate responses.
 - Specialist tasks run only after an explicit owner action. Sensitive tasks additionally require recorded owner approval. Specialist models receive their own working memories plus only the non-restricted memories the owner explicitly shares with them. Sharing grants expire and can be revoked; restricted memories are never shared.
 - Specialist workers return text results only. They cannot call tools, send communications, publish, make purchases or control devices.
-- Voice, telephony, device control, emergency protocols and the virtual headquarters are not yet operational. Browser voice input is only a foreground prototype. Device proof-of-possession server code is staged, but the database migration and native key-generation/signing client are still pending; registered devices must not yet be treated as cryptographically trusted.
+- Voice, telephony, device control, emergency protocols and the virtual headquarters are not yet operational. Browser voice input is only a foreground prototype. Device proof-of-possession server routes and a browser enrollment/signing client are staged, but the database migration is still pending; Android hardware-backed key storage is not implemented. Do not treat registered devices as cryptographically trusted until the migration and live end-to-end tests pass.
 - No paid service is activated automatically.
 
 ## Pre-deployment checklist
@@ -103,7 +103,7 @@ GitHub Actions runs the same checks for commits to `main` and `foundation/**` br
 - [ ] Verify the owner account and sign-in flow against the live Supabase project.
 - [ ] Review and explicitly approve the pending `20261128124000_device_proof_of_possession.sql` migration, then apply it and verify owner isolation, active-device checks and replay rejection.
 - [ ] Complete MFA enrollment/sign-in tests against the live owner account and test authenticator recovery.
-- [ ] Build the native device key-generation/signing client and complete end-to-end device proof-of-possession testing.
+- [ ] Build Android hardware-backed Keystore and native iOS keychain clients; complete end-to-end device proof-of-possession testing after the staged migration is approved and applied.
 - [ ] Securely store and back up the encryption key; test encryption/decryption and recovery.
 - [ ] Select and approve the AI provider and its cost/retention terms.
 - [x] Verify NEXUS rate-limit RPC permissions and remove direct client access to rate-limit counters.
