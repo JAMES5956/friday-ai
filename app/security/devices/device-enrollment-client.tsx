@@ -11,12 +11,12 @@ import {
 } from "@/lib/security/browser-device-key";
 
 type DeviceKey = NonNullable<Awaited<ReturnType<typeof getStoredDeviceKey>>>;
-type DeviceRecord = { device_id: string; status: string; device_name: string };
+type DeviceRecord = { device_id: string; status: string; device_name: string; platform?: string; created_at?: string };
 
 export default function DeviceEnrollmentClient() {
   const [deviceKey, setDeviceKey] = useState<DeviceKey | null>(null);
   const [deviceName, setDeviceName] = useState("FRIDAY device");
-  const [registered, setRegistered] = useState(false);
+  const [registered, setRegistered] = useState(false);\n  const [devices, setDevices] = useState<DeviceRecord[]>([]);
   const [revoked, setRevoked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -81,6 +81,31 @@ export default function DeviceEnrollmentClient() {
       setNotice("This browser is now registered. Its private signing key remains in this browser's local secure key store.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Device registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeDevice(deviceId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/devices", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId, action: "revoke" })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error?.message ?? "Could not revoke this device.");
+      setDevices(current => current.map(device => device.device_id === deviceId ? payload.device : device));
+      if (deviceKey?.deviceId === deviceId) {
+        setRegistered(false);
+        setRevoked(true);
+      }
+      setNotice("Device revoked. Its registered identity can no longer be used to prove possession.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Device revocation failed.");
     } finally {
       setBusy(false);
     }
@@ -159,6 +184,22 @@ export default function DeviceEnrollmentClient() {
         ) : null}
 
         {revoked && !registered ? <p className="auth-notice">The previous identity was revoked. FRIDAY will preserve that audit record and register a fresh key as a new device.</p> : null}
+        <section className="device-list">
+          <h2>Registered devices</h2>
+          {devices.length === 0 ? <p className="auth-copy">No registered devices found.</p> : devices.map(device => (
+            <div className="auth-notice" key={device.device_id}>
+              <strong>{device.device_name}</strong>
+              <p>{device.platform ?? "device"} · {device.status}</p>
+              <code>{device.device_id}</code>
+              {device.status === "active" ? (
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => void revokeDevice(device.device_id)}>
+                  Revoke device
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </section>
+
         {error ? <p className="auth-error" role="alert">{error}</p> : null}
         {notice ? <p className="auth-notice" role="status">{notice}</p> : null}
         <div className="mfa-actions"><Link href="/workspace">Return to workspace</Link></div>
