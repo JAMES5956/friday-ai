@@ -4,7 +4,7 @@
 
 FRIDAY is a pre-deployment, owner-only web application. It contains a central conversational assistant, encrypted conversation and memory storage, an initial NEXUS security gate, and an owner-controlled specialist task workflow.
 
-The application is not deployed. Voice is browser-based and foreground-only; telephony, native background wake-word detection, device control, emergency protocols, autonomous services and virtual headquarters integrations are not operational. Device proof-of-possession API code and its migration are staged but the migration has not been applied to the live Supabase project, and no native client yet generates/stores device keys or signs challenges.
+The application is not deployed. Voice is browser-based and foreground-only; telephony, native background wake-word detection, device control, emergency protocols, autonomous services and virtual headquarters integrations are not operational. Device proof-of-possession API code and its migration are staged but the migration has not been applied to the live Supabase project. A browser client now generates Ed25519 keys, stores a non-extractable private CryptoKey in IndexedDB and signs challenges; Android hardware-backed Keystore and native iOS keychain clients remain pending.
 
 ## Architecture
 
