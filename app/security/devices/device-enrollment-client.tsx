@@ -16,7 +16,8 @@ type DeviceRecord = { device_id: string; status: string; device_name: string; pl
 export default function DeviceEnrollmentClient() {
   const [deviceKey, setDeviceKey] = useState<DeviceKey | null>(null);
   const [deviceName, setDeviceName] = useState("FRIDAY device");
-  const [registered, setRegistered] = useState(false);\n  const [devices, setDevices] = useState<DeviceRecord[]>([]);
+  const [registered, setRegistered] = useState(false);
+  const [devices, setDevices] = useState<DeviceRecord[]>([]);
   const [revoked, setRevoked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
